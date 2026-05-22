@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SAT Daily Log</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0f172a;
+    color: #f1f5f9;
+    min-height: 100vh;
+    padding: 12px;
+    padding-bottom: 90px;
+    font-size: 15px;
+  }
+  h1 {
+    font-size: 1.2rem;
+    margin: 4px 0 12px;
+    text-align: center;
+  }
+  h2 {
+    font-size: 0.95rem;
+    margin: 16px 0 8px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Day header card */
+  .header-card {
+    background: #1e293b;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 16px;
+    border: 1px solid #334155;
+  }
+  .field-label {
+    display: block;
+    font-size: 0.75rem;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+    margin-top: 8px;
+  }
+  .field-input, .field-textarea {
+    width: 100%;
+    padding: 10px 12px;
+    background: #0f172a;
+    color: #f1f5f9;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-family: inherit;
+  }
+  .field-textarea {
+    min-height: 60px;
+    resize: vertical;
+  }
+  .field-input:focus, .field-textarea:focus {
+    outline: none;
+    border-color: #2563eb;
+  }
+
+  /* Quick-tap button grid */
+  .quick-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .quick-buttons.three-col {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .quick-btn {
+    background: #334155;
+    color: #f1f5f9;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 10px 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    min-height: 52px;
+    line-height: 1.2;
+  }
+  .quick-btn:active { transform: scale(0.96); }
+  .quick-btn.mission { background: #1e40af; border-color: #2563eb; }
+  .quick-btn.mission:active { background: #1d4ed8; }
+  .quick-btn.surface { background: #7f1d1d; border-color: #b91c1c; }
+  .quick-btn.break { background: #713f12; border-color: #a16207; }
+  .quick-btn.custom { background: #334155; border-color: #64748b; border-style: dashed; }
+
+  .category-header {
+    font-size: 0.7rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 12px 0 6px;
+    padding-left: 4px;
+  }
+
+  /* Event log */
+  .event-log {
+    background: #1e293b;
+    border-radius: 12px;
+    padding: 10px;
+    border: 1px solid #334155;
+    margin-bottom: 16px;
+  }
+  .event-row {
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+    border-bottom: 1px solid #334155;
+    align-items: flex-start;
+  }
+  .event-row:last-child { border-bottom: none; }
+  .event-time {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    color: #6ee7b7;
+    font-size: 0.85rem;
+    font-weight: 600;
+    flex-shrink: 0;
+    width: 50px;
+    padding-top: 8px;
+  }
+  .event-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .event-label {
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-bottom: 4px;
+    word-wrap: break-word;
+  }
+  .event-note {
+    width: 100%;
+    padding: 6px 8px;
+    background: #0f172a;
+    color: #f1f5f9;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-family: inherit;
+    resize: vertical;
+    min-height: 32px;
+  }
+  .event-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .icon-btn {
+    background: #334155;
+    color: #cbd5e1;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    min-width: 32px;
+  }
+  .icon-btn.delete { background: #7f1d1d; color: #fecaca; }
+
+  .empty-log {
+    text-align: center;
+    color: #64748b;
+    padding: 20px;
+    font-size: 0.85rem;
+  }
+
+  /* Modal */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal.open { display: flex; }
+  .modal-content {
+    background: #1e293b;
+    border-radius: 12px;
+    padding: 16px;
+    width: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-content h2 { margin: 0 0 10px; font-size: 1.1rem; color: #f1f5f9; }
+  .modal-content textarea {
+    flex: 1;
+    width: 100%;
+    min-height: 300px;
+    background: #0f172a;
+    color: #f1f5f9;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 10px;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.78rem;
+    resize: vertical;
+  }
+  .modal-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .modal-actions button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+  .copy-btn { background: #2563eb; color: white; }
+  .close-btn { background: #475569; color: white; }
+  .danger-btn { background: #dc2626; color: white; }
+
+  /* Footer */
+  .footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 10px 12px;
+    background: #0f172a;
+    border-top: 1px solid #334155;
+    display: flex;
+    gap: 8px;
+  }
+  .footer button {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .export-btn { background: #16a34a; color: white; }
+  .clear-btn { background: #475569; color: white; }
+
+  /* Mission picker */
+  .mission-options {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+  .mission-option {
+    background: #334155;
+    color: #f1f5f9;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    text-align: left;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  .mission-option:active { background: #1e40af; }
+  .mission-option .desc {
+    display: block;
+    font-size: 0.75rem;
+    color: #94a3b8;
+    margin-top: 2px;
+    font-family: inherit;
+  }
+
+  /* Collapsible */
+  .collapse-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+  }
+  .collapse-toggle::after {
+    content: '▼';
+    font-size: 0.7rem;
+    color: #94a3b8;
+  }
+  .collapse-toggle.collapsed::after { content: '▶'; }
+  .collapsible-body.collapsed { display: none; }
+</style>
+</head>
+<body>
+
+<h1>SAT Daily Log</h1>
+
+<!-- Day Header -->
+<div class="header-card">
+  <h2 class="collapse-toggle" onclick="toggleCollapse(this)">Day Header</h2>
+  <div class="collapsible-body">
+    <label class="field-label">Date</label>
+    <input class="field-input" id="hdr-date" type="text" placeholder="e.g. 22 May 2026">
+
+    <label class="field-label">Team On Water</label>
+    <input class="field-input" id="hdr-team" type="text" placeholder="e.g. Daniel, Hunter">
+
+    <label class="field-label">Tests Planned</label>
+    <textarea class="field-textarea" id="hdr-planned" placeholder="e.g. SAT_ALIGN_FIG8, SAT_DVL_CAL, SAT_10KM on SN 060"></textarea>
+
+    <label class="field-label">Known Issues / Carry-Overs</label>
+    <textarea class="field-textarea" id="hdr-carryover" placeholder="From previous day…"></textarea>
+
+    <label class="field-label">Vehicle SN(s)</label>
+    <input class="field-input" id="hdr-sn" type="text" placeholder="e.g. SN 060">
+  </div>
+</div>
+
+<!-- Quick-tap event buttons -->
+<div class="header-card">
+  <h2 class="collapse-toggle" onclick="toggleCollapse(this)">Log Event</h2>
+  <div class="collapsible-body">
+    <div class="category-header">Pre-Test</div>
+    <div class="quick-buttons">
+      <button class="quick-btn" onclick="logEvent('Tiverton checklist start')">Tiverton Checklist Start</button>
+      <button class="quick-btn" onclick="logEvent('Tiverton checklist complete')">Tiverton Checklist Complete</button>
+      <button class="quick-btn" onclick="logEvent('Skid steer start')">Skid Steer Start</button>
+      <button class="quick-btn" onclick="logEvent('On deck')">On Deck</button>
+    </div>
+
+    <div class="category-header">Launch</div>
+    <div class="quick-buttons">
+      <button class="quick-btn" onclick="logEvent('Off dock')">Off Dock</button>
+      <button class="quick-btn" onclick="logEvent('Arrive at launch point')">Arrive at Launch</button>
+      <button class="quick-btn" onclick="logEvent('Launch start')">Launch Start</button>
+      <button class="quick-btn" onclick="logEvent('Vehicle in water')">In Water</button>
+    </div>
+
+    <div class="category-header">Missions</div>
+    <div class="quick-buttons three-col">
+      <button class="quick-btn mission" onclick="openMissionPicker('start')">Mission Start</button>
+      <button class="quick-btn mission" onclick="openMissionPicker('end')">Mission End</button>
+      <button class="quick-btn" onclick="logEvent('Alignment achieved')">Alignment</button>
+    </div>
+
+    <div class="category-header">Issues</div>
+    <div class="quick-buttons">
+      <button class="quick-btn surface" onclick="logEvent('Vehicle surfaced unexpectedly', true)">Unexpected Surface</button>
+      <button class="quick-btn surface" onclick="logEvent('Mission aborted', true)">Abort</button>
+      <button class="quick-btn surface" onclick="logEvent('Vehicle pulled', true)">Pull Vehicle</button>
+      <button class="quick-btn" onclick="logEvent('Re-run needed', true)">Re-run Needed</button>
+    </div>
+
+    <div class="category-header">Breaks</div>
+    <div class="quick-buttons">
+      <button class="quick-btn break" onclick="logEvent('Break start')">Break Start</button>
+      <button class="quick-btn break" onclick="logEvent('Break end')">Break End</button>
+    </div>
+
+    <div class="category-header">Recovery & Post</div>
+    <div class="quick-buttons">
+      <button class="quick-btn" onclick="logEvent('Recover start')">Recover Start</button>
+      <button class="quick-btn" onclick="logEvent('Vehicle on deck')">On Deck</button>
+      <button class="quick-btn" onclick="logEvent('Back on dock')">Back On Dock</button>
+      <button class="quick-btn" onclick="logEvent('Data upload start')">Data Upload Start</button>
+      <button class="quick-btn" onclick="logEvent('Data upload end')">Data Upload End</button>
+      <button class="quick-btn" onclick="logEvent('Charge start')">Charge Start</button>
+      <button class="quick-btn" onclick="logEvent('Charge end')">Charge End</button>
+      <button class="quick-btn" onclick="logEvent('Maintenance / SW / HW work')">Maintenance / SW / HW</button>
+    </div>
+
+    <div class="category-header">Other</div>
+    <div class="quick-buttons">
+      <button class="quick-btn custom" onclick="customEvent()">+ Custom Event</button>
+    </div>
+  </div>
+</div>
+
+<!-- Event log -->
+<h2>Event Log</h2>
+<div id="eventLog" class="event-log">
+  <div class="empty-log">No events yet. Tap a button above to log.</div>
+</div>
+
+<!-- Free-text scratchpad -->
+<h2>General Notes / Scratchpad</h2>
+<div class="header-card">
+  <textarea class="field-textarea" id="scratchpad" style="min-height:120px;" placeholder="Anything not tied to a specific moment…"></textarea>
+</div>
+
+<!-- Footer -->
+<div class="footer">
+  <button class="clear-btn" onclick="clearAll()">Clear Day</button>
+  <button class="export-btn" onclick="exportLog()">Export</button>
+</div>
+
+<!-- Mission picker modal -->
+<div id="missionModal" class="modal">
+  <div class="modal-content">
+    <h2 id="missionModalTitle">Pick Mission</h2>
+    <div class="mission-options" id="missionOptions"></div>
+    <div class="modal-actions">
+      <button class="close-btn" onclick="closeMissionPicker()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Custom event modal -->
+<div id="customModal" class="modal">
+  <div class="modal-content">
+    <h2>Custom Event</h2>
+    <input class="field-input" id="customLabel" type="text" placeholder="What happened?" style="margin-bottom: 10px;">
+    <div class="modal-actions">
+      <button class="close-btn" onclick="closeCustomModal()">Cancel</button>
+      <button class="copy-btn" onclick="submitCustomEvent()">Log It</button>
+    </div>
+  </div>
+</div>
+
+<!-- Export modal -->
+<div id="exportModal" class="modal">
+  <div class="modal-content">
+    <h2>Confluence Markdown</h2>
+    <textarea id="exportOutput" readonly></textarea>
+    <div class="modal-actions">
+      <button class="copy-btn" onclick="copyExport()">Copy</button>
+      <button class="close-btn" onclick="closeExport()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm modal -->
+<div id="confirmModal" class="modal">
+  <div class="modal-content" style="max-width: 360px;">
+    <h2 id="confirmTitle">Are you sure?</h2>
+    <p id="confirmMsg" style="color:#cbd5e1; margin:0 0 12px;"></p>
+    <div class="modal-actions">
+      <button class="close-btn" onclick="resolveConfirm(false)">Cancel</button>
+      <button class="danger-btn" onclick="resolveConfirm(true)">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SAT_MISSIONS = [
+  { code: 'SAT_ALIGN_FIG8',  desc: 'Fig-eight for INS alignment' },
+  { code: 'SAT_DVL_CAL',     desc: 'DVL cal box surface' },
+  { code: 'SAT_DVL_VER',     desc: 'DVL verification straight line underwater' },
+  { code: 'SAT_STEP_SPD',    desc: 'Stepped speed (specify min-max mps)' },
+  { code: 'SAT_PID_TUNE',    desc: 'PID tuning' },
+  { code: 'SAT_PROP_TEST',   desc: 'Prop test (specify version)' },
+  { code: 'SAT_10KM',        desc: '10km run' },
+  { code: 'SAT_30KM',        desc: '30km run' },
+  { code: 'CUSTOM',          desc: 'Custom / other mission name' },
+];
+
+let state = {
+  header: { date: '', team: '', planned: '', carryover: '', sn: '' },
+  events: [],
+  scratchpad: ''
+};
+
+let confirmResolver = null;
+let missionPickerMode = null; // 'start' or 'end'
+
+// ===== Storage =====
+async function loadData() {
+  try {
+    const r = await window.storage.get('satlog');
+    if (r && r.value) state = JSON.parse(r.value);
+  } catch (e) {
+    // first load, no key
+  }
+  // Auto-fill date if empty
+  if (!state.header.date) state.header.date = todayStr();
+  hydrateForm();
+  renderEvents();
+}
+
+async function saveData() {
+  try {
+    await window.storage.set('satlog', JSON.stringify(state));
+  } catch (e) {
+    console.error('Save failed', e);
+  }
+}
+
+// ===== Helpers =====
+function todayStr() {
+  const d = new Date();
+  const day = String(d.getDate()).padStart(2, '0');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${day} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+function nowHHMM() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function askConfirm(msg) {
+  return new Promise(resolve => {
+    document.getElementById('confirmMsg').textContent = msg;
+    document.getElementById('confirmModal').classList.add('open');
+    confirmResolver = resolve;
+  });
+}
+function resolveConfirm(value) {
+  document.getElementById('confirmModal').classList.remove('open');
+  if (confirmResolver) { confirmResolver(value); confirmResolver = null; }
+}
+
+// ===== Header form =====
+function hydrateForm() {
+  document.getElementById('hdr-date').value = state.header.date || '';
+  document.getElementById('hdr-team').value = state.header.team || '';
+  document.getElementById('hdr-planned').value = state.header.planned || '';
+  document.getElementById('hdr-carryover').value = state.header.carryover || '';
+  document.getElementById('hdr-sn').value = state.header.sn || '';
+  document.getElementById('scratchpad').value = state.scratchpad || '';
+}
+function bindHeaderInputs() {
+  const map = {
+    'hdr-date': 'date', 'hdr-team': 'team', 'hdr-planned': 'planned',
+    'hdr-carryover': 'carryover', 'hdr-sn': 'sn'
+  };
+  for (const [id, key] of Object.entries(map)) {
+    document.getElementById(id).addEventListener('input', e => {
+      state.header[key] = e.target.value;
+      saveData();
+    });
+  }
+  document.getElementById('scratchpad').addEventListener('input', e => {
+    state.scratchpad = e.target.value;
+    saveData();
+  });
+}
+
+// ===== Events =====
+function logEvent(label, focusNote = false) {
+  const ev = {
+    id: Date.now() + Math.random(),
+    time: nowHHMM(),
+    label: label,
+    note: ''
+  };
+  state.events.push(ev);
+  saveData();
+  renderEvents();
+  if (focusNote) {
+    setTimeout(() => {
+      const ta = document.querySelector(`textarea[data-id="${ev.id}"]`);
+      if (ta) ta.focus();
+    }, 50);
+  }
+}
+
+function updateNote(id, value) {
+  const ev = state.events.find(e => e.id == id);
+  if (ev) {
+    ev.note = value;
+    saveData();
+  }
+}
+
+function updateTime(id, value) {
+  const ev = state.events.find(e => e.id == id);
+  if (ev) {
+    ev.time = value;
+    saveData();
+  }
+}
+
+async function deleteEvent(id) {
+  const ok = await askConfirm('Delete this event?');
+  if (!ok) return;
+  state.events = state.events.filter(e => e.id != id);
+  saveData();
+  renderEvents();
+}
+
+function renderEvents() {
+  const log = document.getElementById('eventLog');
+  if (state.events.length === 0) {
+    log.innerHTML = '<div class="empty-log">No events yet. Tap a button above to log.</div>';
+    return;
+  }
+  log.innerHTML = state.events.map(ev => `
+    <div class="event-row">
+      <input class="event-time" type="text" value="${ev.time}"
+             onchange="updateTime('${ev.id}', this.value)"
+             pattern="[0-9]{2}:[0-9]{2}" maxlength="5">
+      <div class="event-body">
+        <div class="event-label">${escapeHtml(ev.label)}</div>
+        <textarea class="event-note" data-id="${ev.id}"
+                  placeholder="Optional note (what/who/why/resolution)…"
+                  oninput="updateNote('${ev.id}', this.value)">${escapeHtml(ev.note || '')}</textarea>
+      </div>
+      <div class="event-actions">
+        <button class="icon-btn delete" onclick="deleteEvent('${ev.id}')">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function escapeHtml(s) {
+  return (s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ===== Mission picker =====
+function openMissionPicker(mode) {
+  missionPickerMode = mode;
+  document.getElementById('missionModalTitle').textContent =
+    mode === 'start' ? 'Mission Start' : 'Mission End';
+  const opts = document.getElementById('missionOptions');
+  opts.innerHTML = SAT_MISSIONS.map(m => `
+    <button class="mission-option" onclick="pickMission('${m.code}')">
+      ${m.code}
+      <span class="desc">${m.desc}</span>
+    </button>
+  `).join('');
+  document.getElementById('missionModal').classList.add('open');
+}
+
+function closeMissionPicker() {
+  document.getElementById('missionModal').classList.remove('open');
+}
+
+function pickMission(code) {
+  closeMissionPicker();
+  let label;
+  if (code === 'CUSTOM') {
+    const custom = prompt('Mission name:');
+    if (!custom) return;
+    label = `Mission ${missionPickerMode}: ${custom}`;
+  } else if (code === 'SAT_STEP_SPD') {
+    const range = prompt('Speed range (e.g. 1-3mps):');
+    label = `Mission ${missionPickerMode}: SAT_STEP_SPD_${range || '?-?mps'}`;
+  } else if (code === 'SAT_PROP_TEST') {
+    const v = prompt('Version (e.g. 01):');
+    label = `Mission ${missionPickerMode}: SAT_PROP_TEST_V${v || '??'}`;
+  } else {
+    label = `Mission ${missionPickerMode}: ${code}`;
+  }
+  logEvent(label, true);
+}
+
+// ===== Custom event =====
+function customEvent() {
+  document.getElementById('customLabel').value = '';
+  document.getElementById('customModal').classList.add('open');
+  setTimeout(() => document.getElementById('customLabel').focus(), 50);
+}
+function closeCustomModal() {
+  document.getElementById('customModal').classList.remove('open');
+}
+function submitCustomEvent() {
+  const label = document.getElementById('customLabel').value.trim();
+  if (!label) return;
+  closeCustomModal();
+  logEvent(label, true);
+}
+
+// ===== Clear =====
+async function clearAll() {
+  const ok = await askConfirm('Clear the entire day? Header, events, and notes will all be wiped.');
+  if (!ok) return;
+  state = {
+    header: { date: todayStr(), team: '', planned: '', carryover: '', sn: '' },
+    events: [],
+    scratchpad: ''
+  };
+  saveData();
+  hydrateForm();
+  renderEvents();
+}
+
+// ===== Export =====
+function exportLog() {
+  const h = state.header;
+  let md = '';
+  md += `# SAT Daily Log — ${h.date || '(date)'}\n\n`;
+  md += `**Team on water:** ${h.team || '—'}\n`;
+  md += `**Vehicle(s):** ${h.sn || '—'}\n`;
+  md += `**Tests planned:** ${h.planned || '—'}\n`;
+  md += `**Known issues / carry-overs:** ${h.carryover || '—'}\n\n`;
+  md += `---\n\n`;
+  md += `## Event Log\n\n`;
+  if (state.events.length === 0) {
+    md += `_No events logged._\n\n`;
+  } else {
+    // Sort by time
+    const sorted = [...state.events].sort((a, b) => a.time.localeCompare(b.time));
+    sorted.forEach(ev => {
+      md += `**${ev.time}** — ${ev.label}`;
+      if (ev.note && ev.note.trim()) {
+        md += `\n  - ${ev.note.trim().replace(/\n/g, '\n  - ')}`;
+      }
+      md += `\n\n`;
+    });
+  }
+  if (state.scratchpad && state.scratchpad.trim()) {
+    md += `---\n\n## General Notes\n\n${state.scratchpad.trim()}\n`;
+  }
+
+  document.getElementById('exportOutput').value = md;
+  document.getElementById('exportModal').classList.add('open');
+}
+
+function closeExport() {
+  document.getElementById('exportModal').classList.remove('open');
+}
+
+async function copyExport() {
+  const ta = document.getElementById('exportOutput');
+  ta.select();
+  try {
+    await navigator.clipboard.writeText(ta.value);
+    const btn = document.querySelector('#exportModal .copy-btn');
+    const orig = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = orig, 1500);
+  } catch (e) {
+    document.execCommand('copy');
+  }
+}
+
+// ===== Collapse =====
+function toggleCollapse(el) {
+  el.classList.toggle('collapsed');
+  const body = el.nextElementSibling;
+  if (body) body.classList.toggle('collapsed');
+}
+
+// ===== Init =====
+loadData().then(bindHeaderInputs);
+</script>
+
+</body>
+</html>
